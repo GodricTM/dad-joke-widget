@@ -1,0 +1,18 @@
+{
+  "name": "Dad Joke",
+  "description": "A groan-worthy joke under a comedy-club spotlight - setup, beat, punchline. Tap for another. Keyless.",
+  "entry": "index.html",
+  "dwellSec": 30,
+  "aspect": "16:9",
+  "category": "Ambient",
+  "author": "GodricTM",
+  "screenshots": ["screenshot.png"],
+  "config": [
+    { "key": "source", "type": "select", "label": "Joke source",
+      "options": ["mix", "dad", "jokes"], "default": "mix",
+      "help": "dad = icanhazdadjoke one-liners; jokes = setup/punchline; mix = both." },
+    { "key": "accent", "type": "text", "label": "Accent color (hex)", "default": "#ffcf5c" }
+  ],
+  "urlParams": { "source": "{source}", "accent": "{accent}" },
+  "permissions": []
+}

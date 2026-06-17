@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Dad Joke</title>
+<style>
+  :root { --accent: #ffcf5c; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Helvetica Neue", Arial, system-ui, sans-serif; color: #f6f1e8;
+    background: #0c0a08; height: 100vh; overflow: hidden; cursor: pointer;
+    display: grid; place-items: center;
+  }
+  /* spotlight cone from above + warm stage vignette */
+  #stage { position: fixed; inset: 0; z-index: 0;
+    background:
+      radial-gradient(80% 60% at 50% -8%, rgba(255,207,92,.20), rgba(255,207,92,0) 60%),
+      radial-gradient(120% 120% at 50% 35%, #1a140c 0%, #0c0a08 60%, #050403 100%); }
+  #cone { position: fixed; top: -22vh; left: 50%; transform: translateX(-50%);
+          width: 70vw; height: 120vh; z-index: 0; pointer-events: none;
+          background: linear-gradient(180deg, rgba(255,212,110,.16), rgba(255,212,110,0) 55%);
+          clip-path: polygon(42% 0, 58% 0, 100% 100%, 0% 100%); filter: blur(8px); }
+  #card { position: relative; z-index: 1; width: 100%; max-width: 84vw; text-align: center;
+          padding: 0 4vw; }
+  #eyebrow { font-size: 2vh; letter-spacing: .42em; text-transform: uppercase; color: var(--accent);
+             opacity: .85; }
+  #setup { font-family: Georgia, "Times New Roman", serif; font-weight: 400;
+           font-size: 6.4vh; line-height: 1.18; margin-top: 4vh; letter-spacing: -.01em;
+           min-height: 1.18em; transition: opacity .4s ease; }
+  #punch { font-family: Georgia, "Times New Roman", serif; font-style: italic;
+           font-size: 7.2vh; line-height: 1.12; margin-top: 4vh; color: var(--accent);
+           letter-spacing: -.01em;
+           opacity: 0; transform: translateY(2.4vh) scale(.98); }
+  #punch.in { animation: drop .6s cubic-bezier(.2,1.4,.4,1) forwards; }
+  @keyframes drop { to { opacity: 1; transform: none; } }
+  #punch.in::after { content: ""; display: block; width: 0; height: 3px; margin: 2.4vh auto 0;
+    background: var(--accent); border-radius: 2px; animation: rule .5s .25s ease forwards; box-shadow: 0 0 1.6vh var(--accent); }
+  @keyframes rule { to { width: 12vh; } }
+  #foot { position: fixed; bottom: 5vh; left: 0; right: 0; z-index: 1; text-align: center;
+          font-size: 1.8vh; letter-spacing: .26em; text-transform: uppercase; color: #8a7c63; }
+  @media (orientation: portrait) { #setup { font-size: 4.4vh; } #punch { font-size: 5vh; } }
+</style>
+</head>
+<body>
+  <div id="stage"></div>
+  <div id="cone"></div>
+  <div id="card">
+    <div id="eyebrow">Open mic · groans guaranteed</div>
+    <div id="setup">Tuning the mic…</div>
+    <div id="punch"></div>
+  </div>
+  <div id="foot">tap for another</div>
+<script>
+  const qs = new URLSearchParams(location.search);
+  if (qs.get("accent")) document.documentElement.style.setProperty("--accent", qs.get("accent"));
+  const source = (qs.get("source") || "mix").toLowerCase();   // mix | dad | jokes
+  const el = id => document.getElementById(id);
+  let busy = false, timer = null;
+
+  async function getJoke() {
+    const useDad = source === "dad" || (source === "mix" && Math.random() < 0.5);
+    if (useDad) {
+      const r = await fetch("https://icanhazdadjoke.com/", { headers: { accept: "application/json" }, cache: "no-store" });
+      const d = await r.json();
+      return { setup: null, punch: d.joke };          // single-liner
+    }
+    const r = await fetch("https://official-joke-api.appspot.com/random_joke", { cache: "no-store" });
+    const d = await r.json();
+    return { setup: d.setup, punch: d.punchline };
+  }
+
+  function show(j) {
+    clearTimeout(timer);
+    const punch = el("punch"); punch.classList.remove("in");
+    if (j.setup) {                                    // two-part: setup, beat, punchline
+      el("setup").style.opacity = "1";
+      el("setup").textContent = j.setup;
+      punch.textContent = "";
+      void punch.offsetWidth;
+      timer = setTimeout(() => { punch.textContent = j.punch; punch.classList.add("in"); }, 2200);
+    } else {                                          // one-liner: it's the whole joke
+      el("setup").style.opacity = "0";
+      el("setup").textContent = "";
+      punch.textContent = j.punch;
+      void punch.offsetWidth; punch.classList.add("in");
+    }
+  }
+
+  async function next() {
+    if (busy) return; busy = true;
+    el("foot").textContent = "thinking of a good one…";
+    try { show(await getJoke()); }
+    catch (e) {
+      el("setup").textContent = "The comedian stepped out.";
+      el("punch").textContent = ""; el("setup").style.opacity = "1";
+    } finally { el("foot").textContent = "tap for another"; busy = false; }
+  }
+
+  addEventListener("click", next);
+  addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") next(); });
+  next();
+</script>
+</body>
+</html>
